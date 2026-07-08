@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> Raindrops </title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --bg-top:#87CEEB;
+    --bg-bottom:#EAF6FB;
+    --text-color:#12213a;
+    --card-bg:rgba(255,255,255,0.85);
+    --drop-color:#ADD8E6;
+    --accent:#3a7bd5;
+  }
+  body.dark{
+    --bg-top:#0b1026;
+    --bg-bottom:#1b2735;
+    --text-color:#eef2ff;
+    --card-bg:rgba(20,24,48,0.75);
+    --drop-color:#8fd0f5;
+    --accent:#6ea8ff;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; height:100%; }
+  body{
+    font-family:'Segoe UI', system-ui, sans-serif;
+    min-height:100vh;
+    background:linear-gradient(to bottom, var(--bg-top), var(--bg-bottom));
+    color:var(--text-color);
+    transition:background 0.4s, color 0.4s;
+    overflow:hidden;
+  }
+  .screen{ display:none; width:100%; height:100vh; }
+  .screen.active{ display:flex; }
+
+  /* HOME */
+  #home-screen.active{ align-items:center; justify-content:center; }
+  .home-card{
+    background:var(--card-bg); backdrop-filter:blur(6px);
+    padding:2.4rem 2.8rem; border-radius:20px;
+    box-shadow:0 10px 40px rgba(0,0,0,0.15);
+    max-width:480px; width:90%; text-align:center;
+    max-height:90vh; overflow-y:auto;
+  }
+  h1.title{ font-size:2.6rem; margin:0 0 1.4rem; font-weight:700; }
+  .section-label{ font-weight:600; margin:1.1rem 0 0.6rem; text-align:left; font-size:0.9rem; opacity:0.8; }
+  .op-grid{ display:flex; flex-wrap:wrap; gap:0.5rem; justify-content:center; }
+  .op-btn{
+    padding:0.55rem 1rem; border-radius:999px; border:2px solid var(--accent);
+    background:transparent; color:var(--text-color); cursor:pointer;
+    font-size:0.9rem; transition:all 0.2s;
+    display:inline-flex; align-items:center; gap:0.4rem;
+  }
+  .op-btn.selected{ background:var(--accent); color:#fff; }
+  .num-input{
+    width:100%; padding:0.6rem; border-radius:10px; border:2px solid var(--accent);
+    font-size:1rem; text-align:center; background:transparent; color:var(--text-color);
+  }
+  .input-row{ display:flex; gap:0.8rem; }
+  .input-row > div{ flex:1; }
+  .toggle-row{ display:flex; align-items:center; justify-content:center; gap:0.7rem; margin-top:1.4rem; }
+  .toggle-row i{ font-size:1.1rem; opacity:0.85; }
+  .switch{ position:relative; width:50px; height:26px; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{ position:absolute; cursor:pointer; inset:0; background:#ccc; border-radius:999px; transition:.3s; }
+  .slider:before{ content:""; position:absolute; height:20px; width:20px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.3s; }
+  input:checked + .slider{ background:var(--accent); }
+  input:checked + .slider:before{ transform:translateX(24px); }
+  .start-btn{
+    margin-top:1.8rem; padding:0.8rem 2.4rem; font-size:1.05rem; font-weight:600;
+    border:none; border-radius:999px; background:var(--accent); color:#fff; cursor:pointer;
+    display:inline-flex; align-items:center; gap:0.5rem;
+  }
+  .start-btn:disabled{ opacity:0.4; cursor:not-allowed; }
+
+  /* GAME */
+  #game-screen.active{ flex-direction:column; }
+  .game-topbar{
+    display:flex; justify-content:space-between; padding:0.8rem 1.4rem;
+    font-weight:600; font-size:1.05rem;
+  }
+  .columns{ flex:1; display:flex; position:relative; }
+  .lane{ flex:1; position:relative; overflow:hidden; }
+
+  .drop-wrapper{ position:absolute; left:50%; transform:translateX(-50%); top:-110px; width:86px; height:86px; }
+  .drop-shape{
+    position:absolute; inset:0; background:var(--drop-color);
+    border-radius:0 50% 50% 50%; transform:rotate(-45deg);
+    box-shadow:0 4px 14px rgba(0,0,0,0.15);
+  }
+  .drop-text{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    text-align:center; font-weight:700; font-size:1rem; color:#0b2942; padding:6px;
+  }
+
+  .answer-bar{ display:flex; flex-direction:column; align-items:center; padding:1rem 0 2rem; }
+  .answer-display{
+    min-width:180px; min-height:54px; background:var(--card-bg);
+    border:2px solid var(--accent); border-radius:14px;
+    font-size:1.7rem; font-weight:700; display:flex; align-items:center;
+    justify-content:center; padding:0 1.2rem; letter-spacing:2px;
+  }
+  .answer-hint{ margin-top:0.5rem; font-size:0.82rem; opacity:0.7; }
+  .cursor-blink{ display:inline-block; width:2px; background:var(--text-color); margin-left:2px; animation:blink 1s step-start infinite; height:1.5rem; }
+  @keyframes blink{ 50%{ opacity:0; } }
+
+  /* END */
+  #end-screen.active{ align-items:center; justify-content:center; }
+  .end-card{
+    background:var(--card-bg); padding:2.2rem 2.6rem; border-radius:20px;
+    max-width:520px; width:90%; text-align:center; max-height:85vh; overflow-y:auto;
+  }
+  .missed-list{ text-align:left; margin-top:1rem; max-height:260px; overflow-y:auto; padding-right:0.5rem; }
+  .missed-item{ padding:0.4rem 0; border-bottom:1px solid rgba(128,128,128,0.25); font-size:0.92rem; }
+  .play-again-btn{
+    margin-top:1.6rem; padding:0.75rem 2.2rem; font-size:1rem; font-weight:600;
+    border:none; border-radius:999px; background:var(--accent); color:#fff; cursor:pointer;
+    display:inline-flex; align-items:center; gap:0.5rem;
+  }
+</style>
+</head>
+<body>
+
+  <div id="home-screen" class="screen active">
+    <div class="home-card">
+      <h1 class="title">math game</h1>
+
+      <div class="section-label">Pick operations</div>
+      <div class="op-grid">
+        <button class="op-btn" data-op="addition"><i class="fa-solid fa-plus"></i>Addition</button>
+        <button class="op-btn" data-op="subtraction"><i class="fa-solid fa-minus"></i>Subtraction</button>
+        <button class="op-btn" data-op="multiplication"><i class="fa-solid fa-xmark"></i>Multiplication</button>
+        <button class="op-btn" data-op="division"><i class="fa-solid fa-divide"></i>Division</button>
+        <button class="op-btn" data-op="exponents"><i class="fa-solid fa-superscript"></i>Exponents</button>
+      </div>
+
+      <div class="input-row">
+        <div>
+          <div class="section-label">Number of questions</div>
+          <input type="number" id="num-questions" class="num-input" min="1" value="20">
+        </div>
+        <div>
+          <div class="section-label">Fall time (seconds)</div>
+          <input type="number" id="fall-time" class="num-input" min="1" value="30">
+        </div>
+      </div>
+
+      <div class="toggle-row">
+        <i class="fa-solid fa-sun"></i>
+        <label class="switch">
+          <input type="checkbox" id="dark-toggle">
+          <span class="slider"></span>
+        </label>
+        <i class="fa-solid fa-moon"></i>
+      </div>
+
+      <button id="start-btn" class="start-btn" disabled><i class="fa-solid fa-play"></i>Start Game</button>
+    </div>
+  </div>
+
+  <div id="game-screen" class="screen">
+    <div class="game-topbar">
+      <span id="score-display">Score: 0</span>
+      <span id="remaining-display">Remaining: 0</span>
+    </div>
+    <div class="columns">
+      <div class="lane"></div>
+      <div class="lane"></div>
+      <div class="lane"></div>
+      <div class="lane"></div>
+      <div class="lane"></div>
+    </div>
+    <div class="answer-bar">
+      <div id="answer-display" class="answer-display"><span class="cursor-blink"></span></div>
+      <div class="answer-hint">Type your answer &middot; press Enter to submit</div>
+    </div>
+  </div>
+
+  <div id="end-screen" class="screen">
+    <div class="end-card">
+      <h1 class="title" style="font-size:2rem;">Game Over</h1>
+      <div id="final-score" style="font-size:1.3rem; font-weight:600;"></div>
+      <div class="section-label">Missed questions</div>
+      <div id="missed-list" class="missed-list"></div>
+      <button id="play-again-btn" class="play-again-btn"><i class="fa-solid fa-rotate-right"></i>Play Again</button>
+    </div>
+  </div>
+
+<script>
+(function(){
+  const homeScreen = document.getElementById('home-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const endScreen = document.getElementById('end-screen');
+
+  const opButtons = document.querySelectorAll('.op-btn');
+  const numInput = document.getElementById('num-questions');
+  const fallTimeInput = document.getElementById('fall-time');
+  const startBtn = document.getElementById('start-btn');
+  const darkToggle = document.getElementById('dark-toggle');
+
+  const scoreEl = document.getElementById('score-display');
+  const remainingEl = document.getElementById('remaining-display');
+  const lanes = document.querySelectorAll('.lane');
+  const answerDisplay = document.getElementById('answer-display');
+
+  const finalScoreEl = document.getElementById('final-score');
+  const missedListEl = document.getElementById('missed-list');
+  const playAgainBtn = document.getElementById('play-again-btn');
+
+  let selectedOps = new Set();
+
+  opButtons.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const op = btn.dataset.op;
+      if(selectedOps.has(op)){ selectedOps.delete(op); btn.classList.remove('selected'); }
+      else { selectedOps.add(op); btn.classList.add('selected'); }
+      validateStart();
+    });
+  });
+
+  numInput.addEventListener('input', validateStart);
+  fallTimeInput.addEventListener('input', validateStart);
+
+  function validateStart(){
+    const n = parseInt(numInput.value,10);
+    const f = parseFloat(fallTimeInput.value);
+    startBtn.disabled = !(selectedOps.size>0 && n>0 && f>0);
+  }
+
+  darkToggle.addEventListener('change', ()=>{
+    document.body.classList.toggle('dark', darkToggle.checked);
+  });
+
+  function randInt(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+  function generateQuestion(){
+    const opsArr = Array.from(selectedOps);
+    const op = opsArr[randInt(0,opsArr.length-1)];
+    let text, answer;
+    switch(op){
+      case 'addition': {
+        const a=randInt(1,99), b=randInt(1,99);
+        text = `${a} + ${b}`; answer = a+b;
+        break;
+      }
+      case 'subtraction': {
+        const a=randInt(1,99), b=randInt(0,a);
+        text = `${a} - ${b}`; answer = a-b;
+        break;
+      }
+      case 'multiplication': {
+        const a=randInt(1,13), b=randInt(1,13);
+        text = `${a} × ${b}`; answer = a*b;
+        break;
+      }
+      case 'division': {
+        let divisor, quotient, dividend;
+        if(Math.random()<0.5){
+          divisor = randInt(1,13); quotient = randInt(1,13); dividend = divisor*quotient;
+        } else {
+          divisor = Math.random()<0.5 ? 5 : 10;
+          const maxQ = Math.floor(499/divisor);
+          quotient = randInt(1,maxQ); dividend = divisor*quotient;
+        }
+        text = `${dividend} ÷ ${divisor}`; answer = quotient;
+        break;
+      }
+      case 'exponents': {
+        const base=randInt(1,9), exp=randInt(1,9);
+        text = `${base}<sup>${exp}</sup>`; answer = Math.pow(base,exp);
+        break;
+      }
+    }
+    return {text, answer};
+  }
+
+  let state = null;
+
+  function startGame(){
+    const total = parseInt(numInput.value,10);
+    const fallSeconds = parseFloat(fallTimeInput.value);
+    state = {
+      totalQuestions: total,
+      fallDuration: fallSeconds*1000,
+      score:0,
+      resolvedCount:0,
+      generatedCount:0,
+      missed:[],
+      active:[null,null,null,null,null],
+      buffer:'',
+      running:true,
+    };
+    scoreEl.textContent = 'Score: 0';
+    remainingEl.textContent = `Remaining: ${total}`;
+    answerDisplay.innerHTML = '<span class="cursor-blink"></span>';
+    lanes.forEach(l=> l.innerHTML='');
+
+    showScreen(gameScreen);
+
+    for(let i=0;i<5;i++){
+      spawnQuestion(i);
+    }
+  }
+
+  function spawnQuestion(colIndex){
+    if(!state || !state.running) return;
+    if(state.generatedCount >= state.totalQuestions) return;
+    state.generatedCount++;
+
+    const q = generateQuestion();
+    q.col = colIndex;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'drop-wrapper';
+    wrapper.innerHTML = `<div class="drop-shape"></div><div class="drop-text">${q.text}</div>`;
+    lanes[colIndex].appendChild(wrapper);
+    q.el = wrapper;
+
+    const lane = lanes[colIndex];
+    const laneHeight = lane.clientHeight;
+    const dropHeight = wrapper.offsetHeight || 86;
+    const travel = laneHeight + dropHeight;
+
+    wrapper.style.top = (-dropHeight) + 'px';
+    q.startTime = null;
+    q.duration = state.fallDuration;
+
+    function step(ts){
+      if(!state.active[colIndex] || state.active[colIndex]!==q) return;
+      if(q.startTime===null) q.startTime = ts;
+      const elapsed = ts - q.startTime;
+      const progress = Math.min(elapsed/q.duration,1);
+      wrapper.style.top = (-dropHeight + progress*travel) + 'px';
+      if(progress>=1){
+        onMissed(q);
+      } else {
+        q.rafId = requestAnimationFrame(step);
+      }
+    }
+    q.rafId = requestAnimationFrame(step);
+    state.active[colIndex] = q;
+  }
+
+  function removeDrop(q){
+    if(q.rafId) cancelAnimationFrame(q.rafId);
+    if(q.el && q.el.parentNode) q.el.parentNode.removeChild(q.el);
+  }
+
+  function onMissed(q){
+    if(!state.active[q.col] || state.active[q.col]!==q) return;
+    removeDrop(q);
+    state.missed.push({text:q.text, answer:q.answer});
+    state.resolvedCount++;
+    state.active[q.col] = null;
+    updateHud();
+    if(checkEnd()) return;
+    spawnQuestion(q.col);
+  }
+
+  function onCorrect(q){
+    removeDrop(q);
+    state.score += 5;
+    state.resolvedCount++;
+    state.active[q.col] = null;
+    updateHud();
+  }
+
+  function updateHud(){
+    scoreEl.textContent = `Score: ${state.score}`;
+    remainingEl.textContent = `Remaining: ${state.totalQuestions - state.resolvedCount}`;
+  }
+
+  function checkEnd(){
+    if(state.resolvedCount >= state.totalQuestions){
+      endGame();
+      return true;
+    }
+    return false;
+  }
+
+  function submitAnswer(){
+    if(state.buffer.length===0) return;
+    const value = parseInt(state.buffer,10);
+    state.buffer='';
+    renderBuffer();
+
+    const matches = [];
+    for(let i=0;i<5;i++){
+      const q = state.active[i];
+      if(q && q.answer===value) matches.push(q);
+    }
+    matches.forEach(q=> onCorrect(q));
+    if(checkEnd()) return;
+    matches.forEach(q=> spawnQuestion(q.col));
+  }
+
+  function renderBuffer(){
+    answerDisplay.innerHTML = state.buffer + '<span class="cursor-blink"></span>';
+  }
+
+  document.addEventListener('keydown', (e)=>{
+    if(!state || !state.running) return;
+    if(!gameScreen.classList.contains('active')) return;
+    if(e.key>='0' && e.key<='9'){
+      e.preventDefault();
+      if(state.buffer.length<9){
+        state.buffer += e.key;
+        renderBuffer();
+      }
+    } else if(e.key==='Backspace'){
+      e.preventDefault();
+      state.buffer = state.buffer.slice(0,-1);
+      renderBuffer();
+    } else if(e.key==='Enter'){
+      e.preventDefault();
+      submitAnswer();
+    }
+  });
+
+  function endGame(){
+    state.running = false;
+    for(let i=0;i<5;i++){
+      if(state.active[i]) removeDrop(state.active[i]);
+    }
+    finalScoreEl.textContent = `Final Score: ${state.score} / ${state.totalQuestions*5}`;
+    missedListEl.innerHTML = '';
+    if(state.missed.length===0){
+      missedListEl.innerHTML = '<div class="missed-item"><i class="fa-solid fa-trophy"></i>&nbsp; No missed questions — great job!</div>';
+    } else {
+      state.missed.forEach(m=>{
+        const div = document.createElement('div');
+        div.className='missed-item';
+        div.innerHTML = `${m.text} = ${m.answer}`;
+        missedListEl.appendChild(div);
+      });
+    }
+    showScreen(endScreen);
+  }
+
+  function showScreen(el){
+    [homeScreen,gameScreen,endScreen].forEach(s=>s.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  startBtn.addEventListener('click', startGame);
+  playAgainBtn.addEventListener('click', ()=>{ showScreen(homeScreen); });
+
+  validateStart();
+})();
+</script>
+</body>
+</html>
